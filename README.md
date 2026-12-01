@@ -23,6 +23,11 @@ IT 術語知識庫。用廣東話口語解釋技術概念，配合院舍場景�
 
 新術語會自動從 `amigo-it-knowledge-base` 專案同步到此倉庫。
 
+## 技術筆記
+
+- [單一 HTML 檔語音教材：Blob URL 播放與預錄音策略](docs/audio-blob-strategy.html) — 單頁列點式，含代碼片段與 TTS 比較表（手機好讀）
+- 其他技術筆記見 `docs/` 目錄（Markdown 格式）
+
 ---
 
 **部署於：** GitHub Pages  

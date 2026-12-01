@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>單一 HTML 檔語音教材｜Blob URL 播放與預錄音策略</title>
+<style>
+  :root{
+    --ink:#17332c; --muted:#4d6a62; --line:#d7e2dc; --paper:#f7f8f5;
+    --green:#1f7a63; --green-soft:#e8f2ee; --gold:#a9852a; --code:#132a25;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.85;font-size:16.5px;border-top:6px solid var(--green)}
+  .wrap{width:min(100% - 28px,880px);margin:auto;padding:26px 0 70px}
+  header.hd{padding-bottom:18px;border-bottom:2px solid var(--line);margin-bottom:6px}
+  .kicker{display:inline-block;font:700 11px/1 system-ui,sans-serif;letter-spacing:.14em;
+    color:var(--green);background:var(--green-soft);border:1px solid #c6ded4;border-radius:99px;
+    padding:7px 11px;margin-bottom:14px}
+  h1{margin:0 0 8px;font-size:clamp(23px,5.4vw,33px);line-height:1.35;letter-spacing:-.01em}
+  .sub{margin:0;color:var(--muted);font-size:14px}
+  .meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .meta span{font:600 11px/1 system-ui,sans-serif;color:var(--muted);background:#fff;
+    border:1px solid var(--line);border-radius:99px;padding:6px 10px}
+  nav.toc{position:sticky;top:0;z-index:5;background:#f7f8f5f2;backdrop-filter:blur(8px);
+    padding:10px 0;margin:10px 0 22px;border-bottom:1px solid var(--line)}
+  nav.toc .row{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  nav.toc a{flex:none;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);
+    border-radius:9px;padding:8px 11px;font:600 12px/1 system-ui,sans-serif;white-space:nowrap}
+  nav.toc a:active{background:var(--green-soft)}
+  section{scroll-margin-top:64px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px;
+    margin-bottom:16px;box-shadow:0 1px 0 #17332c08}
+  h2{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:19px;line-height:1.4}
+  h2 .no{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;
+    background:var(--green);color:#fff;font:700 13px/1 system-ui,sans-serif}
+  .lead{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+  ul{margin:0 0 14px;padding-left:1.15em}
+  li{margin:0 0 9px;padding-left:.1em}
+  li::marker{color:var(--green)}
+  li b{color:#0f4a3b}
+  .tag{display:inline-block;font:700 10.5px/1 system-ui,sans-serif;padding:4px 7px;border-radius:6px;
+    background:var(--green-soft);color:#1c6a56;vertical-align:1px;margin-right:4px}
+  .tag.warn{background:#fdf0e6;color:#9a5b22}
+  .tag.no{background:#fdecea;color:#a33a34}
+  pre{margin:0 0 14px;background:var(--code);color:#dbeae4;border-radius:11px;padding:13px 14px;
+    overflow-x:auto;font:500 12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace}
+  pre .c{color:#7fa79a}
+  code.inl{background:#eef4f1;border:1px solid #dbe6e1;border-radius:6px;padding:1px 5px;
+    font:600 .88em ui-monospace,SFMono-Regular,Menlo,monospace;color:#155e4c}
+  table{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:14px}
+  th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{background:#eef4f1;font-weight:700;font-size:13px}
+  td b{color:#0f4a3b}
+  .callout{border-left:4px solid var(--gold);background:#fdf9ee;border-radius:0 10px 10px 0;
+    padding:11px 13px;margin:0 0 14px;font-size:14px}
+  .callout b{color:#8a6a12}
+  .chk{list-style:none;padding-left:0}
+  .chk li{position:relative;padding-left:26px}
+  .chk li::before{content:"✓";position:absolute;left:2px;top:0;color:var(--green);font-weight:800}
+  footer{margin-top:22px;padding-top:16px;border-top:2px solid var(--line);
+    color:var(--muted);font-size:12.5px;line-height:1.9}
+  footer b{color:var(--ink)}
+  @media (max-width:420px){
+    body{font-size:16px}
+    section{padding:15px 14px 6px;border-radius:12px}
+    pre{font-size:11.5px}
+    table{font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hd">
+  <span class="kicker">技術筆記 ｜ AUDIO / WEB</span>
+  <h1>單一 HTML 檔語音教材：<br>Blob URL 播放與預錄音策略</h1>
+  <p class="sub">把上百段語音內嵌在一個 HTML 檔，在 iPhone 上「撳一句聽一句」而不斷線的實作筆記。</p>
+  <div class="meta">
+    <span>更新：2026-12-02</span>
+    <span>適用：單檔交付、離線播放、手機優先</span>
+    <span>關鍵詞：Blob URL、狀態機、Watchdog、TTS</span>
+  </div>
+</header>
+
+<nav class="toc" aria-label="目錄">
+  <div class="row">
+    <a href="#p1">1 問題</a>
+    <a href="#p2">2 病因</a>
+    <a href="#p3">3 Blob URL</a>
+    <a href="#p4">4 Watchdog</a>
+    <a href="#p5">5 狀態機</a>
+    <a href="#p6">6 預錄 vs TTS</a>
+    <a href="#p7">7 檔案大小</a>
+    <a href="#p8">8 檢查清單</a>
+    <a href="#p9">9 名詞表</a>
+  </div>
+</nav>
+
+<section id="p1">
+  <h2><span class="no">1</span>問題背景</h2>
+  <p class="lead">交付要求：一個 HTML 檔、可離線、手機上逐句播放。</p>
+  <ul>
+    <li><b>單檔交付</b>：所有音檔以 base64 寫進 <code class="inl">data:</code> URI，嵌入 JS 物件，避免外部檔案失效或漏傳。</li>
+    <li><b>逐句播放</b>：每一句有自己的 ▶，按下後要由該句一路讀到最後，不是讀一句就停。</li>
+    <li><b>症狀</b>：桌面 Chrome 完全正常；<span class="tag no">iPhone</span> 上只播第一句，之後靜音，畫面像「卡住」，但無任何錯誤訊息。</li>
+    <li><b>誤判方向</b>：起初以為是自動播放政策（autoplay policy）或 <code class="inl">play()</code> 被拒，加了一堆重試仍然無效。</li>
+  </ul>
+</section>
+
+<section id="p2">
+  <h2><span class="no">2</span>病因：四個疊在一起</h2>
+  <p class="lead">不是單一 bug，而是四個獨立問題同時出現。</p>
+  <ul>
+    <li><span class="tag warn">主因</span><b>長 <code class="inl">data:</code> URI 在 iOS Safari 的媒體載入限制</b>：每次換 <code class="inl">src</code>，瀏覽器要重新解析整條 base64（單句可達數百 KB），iOS 會當成「不可 seek 的串流」，載入失敗或被中斷。</li>
+    <li><b>記憶體壓力</b>：100 段以上音檔以字串形式常駐，加上每段 decode 產生的緩衝，手機容易回收媒體元素。</li>
+    <li><b><code class="inl">ended</code> 事件不可靠</b>：載入失敗時不會觸發 <code class="inl">ended</code>，也不會觸發 <code class="inl">error</code>，於是「下一句」永遠不會被叫到。</li>
+    <li><b>背景節流</b>：螢幕鎖上或切到別的 app，<code class="inl">setTimeout</code> 被節流甚至凍結，句與句之間的停頓計時器就斷了。</li>
+  </ul>
+  <div class="callout"><b>判斷原則：</b>「桌面正常、iOS 只播第一段」＋「無 error」＝先懷疑媒體來源格式（data URI），不要先懷疑自動播放政策。</div>
+</section>
+
+<section id="p3">
+  <h2><span class="no">3</span>解法一：base64 → Blob → Object URL</h2>
+  <p class="lead">把「每次重新解析長字串」改成「只解析一次，之後用輕量 URL」。</p>
+  <ul>
+    <li><b>轉換三步</b>：<code class="inl">atob</code> 取二進位字串 → 寫入 <code class="inl">Uint8Array</code> → <code class="inl">new Blob([...], {type:'audio/mpeg'})</code>。</li>
+    <li><b>只轉一次</b>：用 <code class="inl">blobCache[key]</code> 快取 <code class="inl">URL.createObjectURL(blob)</code> 的結果，同一句重播不再 decode。</li>
+    <li><b>換句成本極低</b>：<code class="inl">player.src = url</code> 只是指向已存在的記憶體區塊，iOS 視為可 seek 的正常媒體。</li>
+    <li><b>生命週期</b>：Object URL 要 <code class="inl">revokeObjectURL</code> 才釋放；單頁長期使用可保留快取，離開頁面（<code class="inl">pagehide</code>）時一次清掉。</li>
+    <li><b>無 CORS 問題</b>：Blob URL 與頁面同源，不受跨域限制，亦不需要伺服器配合。</li>
+    <li><b>降級</b>：若 <code class="inl">Blob</code> 或 <code class="inl">createObjectURL</code> 不可用（極舊瀏覽器），<code class="inl">catch</code> 後直接回退用原本的 data URI，功能不至於全失。</li>
+  </ul>
+<pre><span class="c">// 一句只做一次：base64 → Blob → Object URL</span>
+const cache = {};
+function srcFor(key) {
+  if (cache[key]) return cache[key];
+  try {
+    const bin = atob(AUDIO[key].split(',')[1]);
+    const buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    cache[key] = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
+  } catch (e) {
+    cache[key] = AUDIO[key];   <span class="c">// 降級：直接用 data URI</span>
+  }
+  return cache[key];
+}
+player.src = srcFor(key);      <span class="c">// 換句只是換指標</span>
+player.load();
+player.play();</pre>
+</section>
+
+<section id="p4">
+  <h2><span class="no">4</span>解法二：Watchdog（斷線偵測）</h2>
+  <p class="lead">不信任事件，改為主動監察播放進度。</p>
+  <ul>
+    <li><b>每秒檢查一次</b>：<code class="inl">player.ended</code> 為真 → 當作播完；<code class="inl">currentTime</code> 連續 4 秒沒有推進 → 判定卡死，強制接下一句。</li>
+    <li><b>只在 playing 狀態計數</b>：暫停、句間停頓（gap）時重設計數，否則會誤判。</li>
+    <li><b>去重</b>：<code class="inl">ended</code> 事件與 watchdog 可能同時觸發，用「距上次結束 &lt; 400ms 就忽略」擋掉重複推進。</li>
+    <li><b>重試 <code class="inl">play()</code></b>：Promise 被拒時延遲 300ms 重試，最多 3 次；仍然失敗就轉為 <code class="inl">paused</code>，讓「▶ 繼續」亮起，交由使用者一個手勢解鎖。</li>
+    <li><b>停止條件</b>：每次換句都要 <code class="inl">clearInterval</code> 舊的 watchdog，避免多個計時器同時推進。</li>
+  </ul>
+<pre><span class="c">// 每秒監察：ended 或 4 秒無進展 → 當作播完</span>
+let last = -1, stall = 0;
+setInterval(() => {
+  if (state !== 'playing') { last = -1; stall = 0; return; }
+  if (player.ended) return onClipEnd();
+  const t = player.currentTime;
+  if (player.paused || Math.abs(t - last) &lt; 0.02) stall++;
+  else stall = 0;
+  last = t;
+  if (stall &gt;= 4) { stall = 0; onClipEnd(true); }   <span class="c">// forced</span>
+}, 1000);</pre>
+</section>
+
+<section id="p5">
+  <h2><span class="no">5</span>解法三：四態狀態機</h2>
+  <p class="lead">「暫停後由原位繼續」最容易出錯，用狀態機把它講清楚。</p>
+  <ul>
+    <li><b>四個狀態</b>：<code class="inl">idle</code>（未播）、<code class="inl">playing</code>（播放中）、<code class="inl">gap</code>（句間停頓）、<code class="inl">paused</code>（使用者暫停）。</li>
+    <li><b>佇列</b>：<code class="inl">queue</code> 存這輪要播的 key 陣列，<code class="inl">qi</code> 是下一個索引；點任何一句＝由該句切出子陣列當新佇列。</li>
+    <li><b>句間停頓</b>：用 <code class="inl">setTimeout</code> 進入 <code class="inl">gap</code>，同時把「待執行的下一步」存入 <code class="inl">pendingFn</code>。</li>
+    <li><b>在 gap 中暫停</b>：清掉 timer，但<span class="tag">關鍵</span><b>保留 <code class="inl">pendingFn</code></b>；繼續時直接執行它，不會漏一句、也不會重播上一句。</li>
+    <li><b>回到前景</b>：<code class="inl">visibilitychange</code> 時若仍在 <code class="inl">gap</code> 且有 <code class="inl">pendingFn</code>，立即補執行，解決鎖屏導致的停頓。</li>
+    <li><b>兩條音軌要分開</b>：教材句子與詞語各有自己的 <code class="inl">&lt;audio&gt;</code> 與佇列，播其中一條前先停另一條，避免兩把聲重疊。</li>
+  </ul>
+  <table>
+    <tr><th>狀態</th><th>「▶ 暫停」按下</th><th>「▶ 繼續」按下</th></tr>
+    <tr><td><b>playing</b></td><td><code class="inl">player.pause()</code> → paused</td><td><code class="inl">player.play()</code>，由原位續播</td></tr>
+    <tr><td><b>gap</b></td><td>清 timer → paused（保留 pendingFn）</td><td>執行 pendingFn，直接播下一句</td></tr>
+    <tr><td><b>idle / paused</b></td><td>不作用</td><td>paused 才有效</td></tr>
+  </table>
+</section>
+
+<section id="p6">
+  <h2><span class="no">6</span>解法四：預錄音 vs 系統 TTS</h2>
+  <p class="lead">「詞語朗讀」用哪一種？答案取決於你是否要控制「聲音」和「語言」。</p>
+  <table>
+    <tr><th></th><th>系統 TTS（裝置內合成）</th><th>預錄音檔（TTS 預先生成）</th></tr>
+    <tr><td><b>詞彙範圍</b></td><td>無限，任何字都讀得出</td><td>固定，只限已生成的詞</td></tr>
+    <tr><td><b>檔案大小</b></td><td>近乎零</td><td>每個詞 1–2 秒，150 詞約 1.4MB</td></tr>
+    <tr><td><b>聲音一致性</b></td><td>與主教材不同，語氣難統一</td><td>與主教材同一把聲</td></tr>
+    <tr><td><b>語言正確性</b></td><td>風險高：粵語機可能揀到粵語 voice</td><td>生成時鎖定語言，不會出錯</td></tr>
+    <tr><td><b>離線可靠度</b></td><td>需先在系統設定下載該語言語音</td><td>已內嵌，離線必播得出</td></tr>
+  </table>
+  <ul>
+    <li><b>混合策略（推薦）</b>：<b>常用固定詞庫用預錄</b>（聲音統一、語言鎖定），<b>自由輸入用系統 TTS 作後備</b>，兩者並存，介面上分開標示。</li>
+    <li><b>語音選擇要「白名單」</b>：不要用「第一個 zh 開頭的 voice」，要明確要求 <code class="inl">zh-TW</code>／<code class="inl">zh-Hant</code>，並<b>排除粵語</b>（<code class="inl">yue</code>、<code class="inl">zh-HK</code>）；找不到就顯示提示，<b>寧可不讀，也不要讀錯語言</b>。</li>
+    <li><b>詞庫只存代號</b>：儲存 <code class="inl">w001</code> 這類 key，不存文字；日後改字、改拼音、改分類，使用者的收藏不會失效。</li>
+    <li><b>點一下＝加入＋即播</b>：把「選詞」與「試聽」合成一個動作，減少一次點擊；已加入的顯示 ✓，再點可重聽。</li>
+    <li><b>拼音一併預存</b>：拼音在生成階段計好（含台灣讀音例外字），前端只負責顯示，不在瀏覽器即時轉換。</li>
+    <li><b>生成端規格</b>：固定 voice、固定語言碼、每個詞一句（結尾加句號令語氣完整）、統一語速風格，確保 150 個詞聽起來像同一人。</li>
+  </ul>
+</section>
+
+<section id="p7">
+  <h2><span class="no">7</span>檔案大小與傳輸</h2>
+  <p class="lead">單檔交付的最大代價是「一次過下載」。</p>
+  <ul>
+    <li><b>語音編碼</b>：單聲道 24kHz、40kbps MP3 對人聲已經足夠；再高只是浪費流量。</li>
+    <li><b>實測體積</b>：百餘句講稿約 5MB；150 個短詞約 1.4MB；<b>base64 會令體積再增約 33%</b>，最終單檔約 8–9MB。</li>
+    <li><b>載入時間</b>：靜態托管＋CDN，伺服器回應 &lt; 1 秒；4G 手機實際 3–8 秒，首次載入後由瀏覽器快取。</li>
+    <li><b>超過 15MB 怎辦</b>：改為「主檔＋按章節分檔 lazy load」，或把音檔放外部並用 <code class="inl">fetch</code> 取 Blob（保留單檔的介面，但放棄完全離線）。</li>
+    <li><b>交付取捨</b>：<b>單檔＝離線可靠、易分發</b>；<b>分檔＝首次載入快</b>。教材類（會重複聽、可能在無網環境用）一般選單檔。</li>
+  </ul>
+</section>
+
+<section id="p8">
+  <h2><span class="no">8</span>可複用的檢查清單</h2>
+  <p class="lead">下次做同類「單檔＋多段音訊」交付，逐項核對。</p>
+  <ul class="chk">
+    <li>音檔是否用 Blob URL 播放，而非長 <code class="inl">data:</code> URI？</li>
+    <li>是否有 Object URL 快取，同一段不重複 decode？</li>
+    <li>是否有 watchdog，處理 <code class="inl">ended</code> 不觸發的情況？</li>
+    <li><code class="inl">play()</code> 失敗是否有重試與「繼續」提示？</li>
+    <li>暫停在句間停頓時，<code class="inl">pendingFn</code> 是否保留？</li>
+    <li>鎖屏回來後，停頓是否會自動補上？</li>
+    <li>兩條音軌（主教材／詞語）是否互斥，不會同時發聲？</li>
+    <li>系統 TTS 是否用語言白名單，並排除粵語？</li>
+    <li>收藏是否只存 key，改名不改資料？</li>
+    <li>是否在 iPhone 實機（不只桌面模擬）測試過連續播放？</li>
+  </ul>
+</section>
+
+<section id="p9">
+  <h2><span class="no">9</span>名詞表</h2>
+  <ul>
+    <li><b>base64</b>：把二進位檔案編成純文字，方便塞進 HTML／JSON；代價是體積增約三分之一。</li>
+    <li><b>data URI</b>：把檔案內容直接寫在網址裡（<code class="inl">data:audio/mpeg;base64,...</code>），好處是無需外部檔案，壞處是每次使用都要重新解析。</li>
+    <li><b>Blob</b>：瀏覽器記憶體中的「二進位物件」，像一個虛擬檔案。</li>
+    <li><b>Object URL</b>：用 <code class="inl">URL.createObjectURL(blob)</code> 產生的一條短網址，指向那個 Blob；用完要 <code class="inl">revokeObjectURL</code> 釋放。</li>
+    <li><b>Watchdog</b>：看門狗計時器，定期檢查系統是否仍在正常運作，異常就強制接手。</li>
+    <li><b>狀態機（State machine）</b>：把系統限定在幾個明確狀態，並規定「哪個狀態可以轉去哪個」，避免出現「又暫停又播放」的矛盾。</li>
+    <li><b>TTS</b>：Text-to-Speech，文字轉語音。分「裝置內合成」（即時、無限詞彙）與「預先生成音檔」（聲音可控、可離線）兩種用法。</li>
+  </ul>
+</section>
+
+<footer>
+  <b>範圍說明：</b>本文只記錄可重用的技術方法與判斷邏輯，不含任何機構名稱、帳號、網址、金鑰或個人資料。<br>
+  <b>維護：</b>Amigo IT 知識庫 ｜ 最後更新 2026-12-02
+</footer>
+
+</div>
+</body>
+</html>
