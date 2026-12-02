@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>用預錄語音把簡報變成演講影片｜時間軸、編碼與踩坑</title>
+<style>
+  :root{
+    --ink:#17332c; --muted:#4d6a62; --line:#d7e2dc; --paper:#f7f8f5;
+    --green:#1f7a63; --green-soft:#e8f2ee; --gold:#a9852a; --code:#132a25;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.85;font-size:16.5px;border-top:6px solid var(--green)}
+  .wrap{width:min(100% - 28px,880px);margin:auto;padding:26px 0 70px}
+  header.hd{padding-bottom:18px;border-bottom:2px solid var(--line);margin-bottom:6px}
+  .kicker{display:inline-block;font:700 11px/1 system-ui,sans-serif;letter-spacing:.14em;
+    color:var(--green);background:var(--green-soft);border:1px solid #c6ded4;border-radius:99px;
+    padding:7px 11px;margin-bottom:14px}
+  h1{margin:0 0 8px;font-size:clamp(23px,5.4vw,33px);line-height:1.35;letter-spacing:-.01em}
+  .sub{margin:0;color:var(--muted);font-size:14px}
+  .meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .meta span{font:600 11px/1 system-ui,sans-serif;color:var(--muted);background:#fff;
+    border:1px solid var(--line);border-radius:99px;padding:6px 10px}
+  nav.toc{position:sticky;top:0;z-index:5;background:#f7f8f5f2;backdrop-filter:blur(8px);
+    padding:10px 0;margin:10px 0 22px;border-bottom:1px solid var(--line)}
+  nav.toc .row{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  nav.toc a{flex:none;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);
+    border-radius:9px;padding:8px 11px;font:600 12px/1 system-ui,sans-serif;white-space:nowrap}
+  nav.toc a:active{background:var(--green-soft)}
+  section{scroll-margin-top:64px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px;
+    margin-bottom:16px;box-shadow:0 1px 0 #17332c08}
+  h2{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:19px;line-height:1.4}
+  h2 .no{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;
+    background:var(--green);color:#fff;font:700 13px/1 system-ui,sans-serif}
+  .lead{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+  ul{margin:0 0 14px;padding-left:1.15em}
+  li{margin:0 0 9px;padding-left:.1em}
+  li::marker{color:var(--green)}
+  li b{color:#0f4a3b}
+  .tag{display:inline-block;font:700 10.5px/1 system-ui,sans-serif;padding:4px 7px;border-radius:6px;
+    background:var(--green-soft);color:#1c6a56;vertical-align:1px;margin-right:4px}
+  .tag.warn{background:#fdf0e6;color:#9a5b22}
+  .tag.no{background:#fdecea;color:#a33a34}
+  pre{margin:0 0 14px;background:var(--code);color:#dbeae4;border-radius:11px;padding:13px 14px;
+    overflow-x:auto;font:500 12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace}
+  pre .c{color:#7fa79a}
+  code.inl{background:#eef4f1;border:1px solid #dbe6e1;border-radius:6px;padding:1px 5px;
+    font:600 .88em ui-monospace,SFMono-Regular,Menlo,monospace;color:#155e4c}
+  table{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:14px}
+  th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{background:#eef4f1;font-weight:700;font-size:13px}
+  td b{color:#0f4a3b}
+  .callout{border-left:4px solid var(--gold);background:#fdf9ee;border-radius:0 10px 10px 0;
+    padding:11px 13px;margin:0 0 14px;font-size:14px}
+  .callout b{color:#8a6a12}
+  .chk{list-style:none;padding-left:0}
+  .chk li{position:relative;padding-left:26px}
+  .chk li::before{content:"✓";position:absolute;left:2px;top:0;color:var(--green);font-weight:800}
+  footer{margin-top:22px;padding-top:16px;border-top:2px solid var(--line);
+    color:var(--muted);font-size:12.5px;line-height:1.9}
+  footer b{color:var(--ink)}
+  @media (max-width:420px){
+    body{font-size:16px}
+    section{padding:15px 14px 6px;border-radius:12px}
+    pre{font-size:11.5px}
+    table{font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd">
+  <span class="kicker">技術筆記 ｜ VIDEO / FFMPEG</span>
+  <h1>用預錄語音把簡報<br>變成一條演講影片</h1>
+  <p class="sub">幾十頁 PPT、上百段已經錄好的語音，怎樣自動對時、逐段編碼、拼成一條 1080p 影片——以及三個一定要知的坑。</p>
+  <div class="meta">
+    <span>更新：2026-12-02</span>
+    <span>適用：簡報匯報片、培訓片、無真人出鏡</span>
+    <span>關鍵詞：ffmpeg、時間軸、concat、stillimage</span>
+  </div>
+</header>
+<nav class="toc" aria-label="目錄">
+  <div class="row">
+    <a href="#p1">1 問題</a><a href="#p2">2 音檔做時間軸</a><a href="#p3">3 對頁策略</a>
+    <a href="#p4">4 逐段編碼</a><a href="#p5">5 坑：奇數寬度</a><a href="#p6">6 坑：直接併 MP3</a>
+    <a href="#p7">7 停頓設計</a><a href="#p8">8 拼接</a><a href="#p9">9 驗片</a><a href="#p10">10 名詞表</a>
+  </div>
+</nav>
+
+<section id="p1">
+  <h2><span class="no">1</span>問題：有簡報、有聲，但沒有「對時」</h2>
+  <p class="lead">語音已經逐句錄好（一段一檔），簡報是另一個檔案。要合成影片，本質上只有一件事：<b>決定每一頁畫面停留多久</b>。</p>
+  <ul>
+    <li><b>人手做法</b>：在剪接軟件逐頁拉長度，37 頁約 1–2 小時，而且每次改稿就要重做一次。</li>
+    <li><b>自動做法</b>：用程式算出「每一段 = 哪幾句語音」，逐段編碼，最後一條指令拼接。<b>改稿只需重跑，不需重拉時間軸。</b></li>
+    <li><b>前提</b>：語音必須<b>逐句獨立成檔</b>（或至少逐頁成檔）。一句一檔的好處是：同一頁要分兩張簡報時，可以在「句子邊界」切開，聽起來不會斷。</li>
+  </ul>
+</section>
+
+<section id="p2">
+  <h2><span class="no">2</span>核心決定：用音檔做時間軸，不要用時間軸遷就音檔</h2>
+  <p class="lead">兩種方向都可以做，但錯的那一種會令你每次改稿都推倒重來。</p>
+  <table>
+    <tr><th>方向</th><th>做法</th><th>結果</th></tr>
+    <tr><td><b>音檔做時間軸</b>（建議）</td><td>先定「第幾頁 = 哪幾句」，畫面長度 = 那幾句的總長 + 停頓</td><td>聲音永遠完整、不會被剪；改稿只影響有改動的那幾頁</td></tr>
+    <tr><td>時間軸遷就音檔</td><td>先定每頁 30 秒，再把聲音剪短或加速塞進去</td><td>句子被切斷、語速忽快忽慢，聽起來很業餘</td></tr>
+  </table>
+  <div class="callout"><b>判斷準則：</b>聲音是「人聲」，不可以剪；畫面是「靜態圖」，可以任意長短。<b>所以由聲音決定時間。</b></div>
+</section>
+
+<section id="p3">
+  <h2><span class="no">3</span>對頁策略：三種情況，三種處理</h2>
+  <p class="lead">頁數與段數很少剛好一對一。實務上只有三種情況，寫成規則就可以重複使用。</p>
+  <ul>
+    <li><b>一頁一段（預設）</b>：最簡單，直接對應。適合大部分內容頁。</li>
+    <li><b>一頁拆多段</b>：同一頁有兩個視覺重點（例如「標題頁」與「圖表頁」），或一頁要講兩件事。做法是<b>在句子邊界切</b>，並且<b>按內容分組</b>，不要機械地按時間平均切。</li>
+    <li><b>多頁合一段</b>：過場頁、只有一句話的頁，獨立成段會一閃即過。把它與前後頁合併，畫面停在最後一頁或資訊最完整的一頁。</li>
+    <li><b>影片頁／動畫頁</b>：靜態輸出只會顯示第一格。若不想另外嵌入影片，就在講稿加一句「請看這段影片」的過場，並在匯報時手動播放——<b>要老實接受這個限制，不要假裝有動態</b>。</li>
+  </ul>
+  <div class="callout"><b>可維護的做法：</b>把「頁 → 段」寫成一個對照表（JSON／dict），需要例外時加一條 override，例如 <code class="inl">33: [[s1], [s2], [s3, s4, s5]]</code>。<b>預設用演算法，例外用表</b>，日後改動只看表就知道哪一頁被特別處理。</div>
+</section>
+
+<section id="p4">
+  <h2><span class="no">4</span>逐段編碼：一條指令，七個參數</h2>
+  <p class="lead">每段 = 一張靜態圖 + 一段音檔，長度由音檔決定。</p>
+  <pre>ffmpeg -loop 1 -framerate 25 -i slide.png -i seg.wav \
+  -vf "scale=1920:1080:force_original_aspect_ratio=decrease,\
+       pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=black" \
+  -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p -r 25 -tune stillimage \
+  -c:a aac -b:a 128k -ar 44100 -ac 2 -shortest -movflags +faststart out.mp4</pre>
+  <ul>
+    <li><b><code class="inl">-loop 1</code></b>：把一張圖當成無限長的影片來源。沒有它，輸出只有一格。</li>
+    <li><b><code class="inl">-shortest</code></b>：影或音其中一方先結束就收工。<b>這裡是關鍵</b>：它令「畫面長度 = 音檔長度」，不需要自己算秒數。</li>
+    <li><b><code class="inl">-pix_fmt yuv420p</code></b>：最通用的像素格式。缺了它，某些播放器（尤其 iOS／QuickTime）會顯示黑畫面。</li>
+    <li><b><code class="inl">-crf 20</code></b>：品質參數，數字越小越靚越大。靜態畫面用 18–22 已經很足夠。</li>
+    <li><b><code class="inl">-tune stillimage</code></b>：告訴編碼器「這是靜態圖」，會調整參數令檔案更細。</li>
+    <li><b><code class="inl">-c:a aac -b:a 128k</code></b>：人聲用 128k 立體聲已經足夠，再高只是浪費位元。</li>
+    <li><b><code class="inl">-movflags +faststart</code></b>：把索引放到檔案前端，網上播放可以邊下載邊播。</li>
+  </ul>
+  <p class="lead">37 段、17 分鐘影片，在一般雲端 CPU 上約 7–8 分鐘完成，檔案約 36 MB。</p>
+</section>
+
+<section id="p5">
+  <h2><span class="no">5</span>坑一：寬度必須是偶數（1921 的教訓）</h2>
+  <p class="lead">H.264 以「像素塊」編碼，寬高必須是偶數。差 1 像素就會整個編碼失敗。</p>
+  <ul>
+    <li><b>症狀</b>：<code class="inl">width not divisible by 2 (1921x1080)</code>，輸出檔案 0 KB。</li>
+    <li><b>成因</b>：PDF／PPT 轉圖時，頁面尺寸換算成像素後出現奇數（例如 13.34 吋 × 144 dpi = 1921）。</li>
+    <li><b>解法</b>：不要靠「出圖時剛好對」，而是在編碼時加 <code class="inl">scale</code> + <code class="inl">pad</code> 強制標準尺寸：等比縮放至範圍內，再用黑邊補齊。<b>這樣任何尺寸的來源圖都不會令流程失敗。</b></li>
+    <li><b>原則</b>：<span class="tag">防禦式設計</span>流程的每一步都要能接受「不完美的輸入」，而不是假設輸入一定正確。</li>
+  </ul>
+</section>
+
+<section id="p6">
+  <h2><span class="no">6</span>坑二：不要用 concat 直接併 MP3</h2>
+  <p class="lead">這是最花時間的一個坑：指令沒有報錯，但出來的音檔只有 2.6 秒。</p>
+  <ul>
+    <li><b>做法（錯）</b>：把多個 MP3 寫入清單，用 <code class="inl">-f concat</code> 併成 wav。</li>
+    <li><b>結果</b>：MP3 每格有 encoder delay／padding，時長靠 bitrate 推算；concat demuxer 對「可變框架」的 MP3 支援不完整，時長會算錯、尾巴被截。</li>
+    <li><b>做法（對）</b>：<b>先將每段 MP3 解碼成 WAV（PCM）</b>，再做 concat。WAV 是固定框架、無壓縮，時長精確，拼接可靠。</li>
+    <li><b>附帶好處</b>：解碼成 WAV 的同一步，可以順手做「修剪頭尾靜音」與「統一採樣率／聲道」，之後所有段落的格式完全一致，拼接零風險。</li>
+  </ul>
+  <div class="callout"><b>一句總結：</b>剪接階段用 WAV（無損、精確），交付階段才用 AAC／MP3（壓縮）。<b>不要用壓縮格式做中間檔。</b></div>
+</section>
+
+<section id="p7">
+  <h2><span class="no">7</span>停頓設計：三段式留白</h2>
+  <p class="lead">影片「好不好聽」很大程度取決於停頓，而不是聲音本身。</p>
+  <table>
+    <tr><th>位置</th><th>建議長度</th><th>原因</th></tr>
+    <tr><td>每段開始前（lead-in）</td><td>0.3–0.4 秒</td><td>畫面剛切換就出聲會很趕；留一點空間讓觀眾看標題</td></tr>
+    <tr><td>句與句之間</td><td>0.4–0.6 秒</td><td>少於 0.3 秒會像機械合成；多於 0.8 秒會覺得卡</td></tr>
+    <tr><td>每段結束後（tail）</td><td>0.6–0.8 秒</td><td>避免下一段聲音緊貼上一段尾音，聽起來像「搶話」</td></tr>
+  </table>
+  <ul>
+    <li><b>先修剪再排</b>：TTS 出來的檔通常頭尾各有 0.2–0.5 秒靜音。用 <code class="inl">silenceremove</code> 兩端各修一次（配合 <code class="inl">areverse</code> 處理尾部），停頓長度才可由你控制。</li>
+    <li><b>修剪指令</b>：<code class="inl">silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05</code>，尾部先 <code class="inl">areverse</code>、修完再 <code class="inl">areverse</code> 反轉回來。</li>
+    <li><b>不要修太狠</b>：門檻太高（例如 -30dB）會吃掉字頭的子音，聽起來像「黐脷筋」。</li>
+  </ul>
+</section>
+
+<section id="p8">
+  <h2><span class="no">8</span>拼接：concat demuxer 何時安全</h2>
+  <p class="lead">分段編碼的好處是可並行、可重做單段；壞處是最後要拼接。</p>
+  <ul>
+    <li><b>安全條件</b>：所有段的<b>編碼參數完全一致</b>（同樣 codec、解析度、fps、像素格式、採樣率、聲道）。一致就可以用 <code class="inl">-c copy</code> 拼接，<b>不重新編碼、不損失畫質、速度以秒計</b>。</li>
+    <li><b>做法</b>：寫一個 <code class="inl">file 'seg01.mp4'</code> 清單，然後 <code class="inl">ffmpeg -f concat -safe 0 -i list.txt -c copy out.mp4</code>。</li>
+    <li><b>何時不可以 <code class="inl">-c copy</code></b>：每段用不同濾鏡、不同 fps、或音訊有 AAC priming 差異時，接縫可能出現「噗」一聲或極短空白。這時改為<b>一次過用 filter_complex 拼接並重編碼</b>（慢，但接縫乾淨）。</li>
+    <li><b>折衷</b>：交付前抽 5–8 個接縫時間點試聽；若聽到雜音，才改用重編碼方案。</li>
+  </ul>
+</section>
+
+<section id="p9">
+  <h2><span class="no">9</span>驗片：不需要人手逐段看</h2>
+  <p class="lead">自動檢查比人手檢查可靠，而且可以重複執行。</p>
+  <ul class="chk">
+    <li><b>規格</b>：<code class="inl">ffprobe</code> 檢查解析度、fps、codec、總時長是否等於各段之和（誤差 &lt; 0.1 秒）。</li>
+    <li><b>對位</b>：按各段累加時間，抽出「每段中段」的畫面，確認畫面內容與該段講稿主題一致。</li>
+    <li><b>首尾</b>：抽 0 秒與最後 1 秒，確認不是黑畫面（<code class="inl">-shortest</code> 有時會令尾段少幾格）。</li>
+    <li><b>聲音</b>：檢查總時長與語音總時長之差 = 停頓總和；若差太遠，代表有段落音軌缺失。</li>
+    <li><b>附帶產出</b>：由各段長度自動生成<b>章節時間表</b>（頁碼、時間碼、長度、頁面標題），匯報時可直接跳段。</li>
+  </ul>
+  <div class="callout"><b>原則：</b>「完成後自動檢視」不是禮貌，而是流程的一部分。<b>能寫成檢查的，就不要靠眼睛。</b></div>
+</section>
+
+<section id="p10">
+  <h2><span class="no">10</span>名詞表</h2>
+  <ul>
+    <li><b>ffmpeg</b>：開源的影音處理工具，用指令做剪接、轉檔、合成；幾乎所有剪接軟件背後的引擎都是它或同類工具。</li>
+    <li><b>H.264 / libx264</b>：最通用的視訊編碼格式（編碼器叫 libx264）。相容性最好，iPhone、Windows、投影機都播得到。</li>
+    <li><b>AAC</b>：常用的音訊壓縮格式，MP4 容器的標準音軌格式。</li>
+    <li><b>CRF（Constant Rate Factor）</b>：品質為本的壓縮模式，你指定「品質等級」，檔案大小由畫面複雜度決定。</li>
+    <li><b>yuv420p</b>：像素取樣格式，俗稱「4:2:0」，是最廣泛支援的視訊像素格式。</li>
+    <li><b>concat demuxer</b>：ffmpeg 的「拼接讀取器」，把多個同格式檔案當成一個連續來源。</li>
+    <li><b>stillimage</b>：x264 的調校預設，針對靜態畫面（簡報、截圖）最佳化。</li>
+    <li><b>silenceremove</b>：ffmpeg 的音訊濾鏡，自動偵測並剪走靜音段。</li>
+    <li><b>PCM / WAV</b>：無壓縮音訊格式，體積大但時長精確，適合做中間檔。</li>
+    <li><b>faststart</b>：把 MP4 的索引（moov atom）移到檔案前端，令網上播放無需等下載完整檔案。</li>
+  </ul>
+</section>
+
+<footer>
+  <b>範圍說明：</b>本文只記錄可重用的技術方法與判斷邏輯，不含任何機構名稱、帳號、網址、金鑰或個人資料。<br>
+  <b>維護：</b>Amigo IT 知識庫 ｜ 最後更新 2026-12-02
+</footer>
+</div>
+</body>
+</html>

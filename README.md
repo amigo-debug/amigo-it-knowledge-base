@@ -26,6 +26,7 @@ IT 術語知識庫。用廣東話口語解釋技術概念，配合院舍場景�
 ## 技術筆記
 
 - [單一 HTML 檔語音教材：Blob URL 播放與預錄音策略](docs/audio-blob-strategy.html) — 單頁列點式，含代碼片段與 TTS 比較表（手機好讀）
+- [用預錄語音把簡報變成演講影片：時間軸、編碼與踩坑](docs/tts-slides-video.html) — 用 ffmpeg 把幾十頁簡報＋逐句語音自動對時合成 1080p 影片（含三個實戰坑）
 - 其他技術筆記見 `docs/` 目錄（Markdown 格式）
 
 ---
